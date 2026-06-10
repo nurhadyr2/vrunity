@@ -1,15 +1,14 @@
 {
   "dependencies": {
     "com.google.xr.cardboard": {
-      "version": "https://github.com/googlevr/cardboard-xr-plugin.git",
+      "version": "https://github.com/googlevr/cardboard-xr-plugin.git#v1.21.0",
       "depth": 0,
       "source": "git",
       "dependencies": {
-        "com.unity.inputsystem": "1.7.0",
         "com.unity.xr.management": "3.2.9",
         "com.unity.xr.legacyinputhelpers": "2.1.4"
       },
-      "hash": "0e9fc4f4695ace50fd64996b05ecc5404d0c0ac6"
+      "hash": "0ac5fd3fffaf8892ff9a335e20b893daf5c04ef0"
     },
     "com.unity.collab-proxy": {
       "version": "2.12.4",
