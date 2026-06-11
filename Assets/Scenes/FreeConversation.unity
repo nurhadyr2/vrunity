@@ -38,7 +38,7 @@ RenderSettings:
   m_ReflectionIntensity: 1
   m_CustomReflection: {fileID: 0}
   m_Sun: {fileID: 705507994}
-  m_IndirectSpecularColor: {r: 0.4470954, g: 0.49647957, b: 0.57301116, a: 1}
+  m_IndirectSpecularColor: {r: 0.44971138, g: 0.49977887, b: 0.5756338, a: 1}
   m_UseRadianceAmbientProbe: 0
 --- !u!157 &3
 LightmapSettings:
@@ -1619,6 +1619,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 017c5e3933235514c9520e1dace2a4b2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  m_ActionAssets: []
 --- !u!114 &1180015398
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1631,6 +1632,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e0cb9aa70a22847b5925ee5f067c10a9, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  m_Camera: {fileID: 0}
+  m_OriginBaseGameObject: {fileID: 1180015396}
+  m_CameraFloorOffsetObject: {fileID: 0}
+  m_RequestedTrackingOriginMode: 0
+  m_CameraYOffset: 1.1176
 --- !u!4 &1180015399
 Transform:
   m_ObjectHideFlags: 0
@@ -2732,12 +2738,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c3a2babb37245c444a0938fccfde76b4, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  apiKey: 
+  apiKey:
   voiceName: Kore
   audioSource: {fileID: 0}
   npcAnimator: {fileID: 1988724561}
   talkingParam: IsTalking
-  npcResponseText: {fileID: 0}
+  npcResponseText: {fileID: 161956498}
   userInputText: {fileID: 0}
   systemPrompt: 'You are Elizabeth Warren, a friendly English teacher NPC in a VR
     learning app for Indonesian SMP grade 7 students. Based on ''English for Nusantara''

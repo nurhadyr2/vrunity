@@ -50,6 +50,3 @@ crashlytics-build.properties
 # OS files
 .DS_Store
 Thumbs.db
-
-# Claude local settings (may contain secrets)
-.claude/settings.local.json
