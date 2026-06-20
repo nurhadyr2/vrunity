@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Networking;
+using UnityEngine.SceneManagement;
 using TMPro;
 
 public class NPCManager : MonoBehaviour
@@ -25,6 +26,14 @@ public class NPCManager : MonoBehaviour
     public TextMeshProUGUI npcResponseText;
     public TextMeshProUGUI userInputText;
 
+    [Header("UI - Skor Akhir Sesi")]
+    [Tooltip("Panel yang ditampilkan saat sesi berakhir (boleh kosong).")]
+    public GameObject scorePanel;
+    [Tooltip("Teks tempat skor & feedback ditampilkan. Kosong = pakai npcResponseText.")]
+    public TextMeshProUGUI scoreText;
+    [Tooltip("Berapa detik panel skor ditahan sebelum kembali ke menu.")]
+    public float scoreDisplaySeconds = 6f;
+
     [Header("NPC Settings")]
     [TextArea(3, 5)]
     public string systemPrompt = "You are Elizabeth Warren, a friendly English teacher NPC in a VR learning app for Indonesian SMP grade 7 students. Based on 'English for Nusantara' textbook. Topics: greetings, self-introduction, hobbies, food, home, school. Always respond in English. Keep responses SHORT (1-2 sentences max). Be friendly and encouraging. Gently correct grammar mistakes.";
@@ -33,6 +42,7 @@ public class NPCManager : MonoBehaviour
     private string TtsURL => "https://generativelanguage.googleapis.com/v1beta/models/" + ttsModel + ":generateContent";
 
     private List<Dictionary<string, string>> conversationHistory = new List<Dictionary<string, string>>();
+    private readonly List<string> userUtterances = new List<string>();
     private bool isProcessing = false;
     private bool isSpeaking = false; 
 
@@ -61,9 +71,141 @@ public class NPCManager : MonoBehaviour
             userInputText.text = "You: " + partial;
     }
 
+    // Dipanggil saat user minta mengakhiri sesi. NPC mengucapkan salam
+    // perpisahan via TTS, lalu pindah ke scene menu setelah audio selesai.
+    public void SpeakGoodbyeAndEnd(string goodbyeText, string sceneName)
+    {
+        StopAllCoroutines();
+        isProcessing = false;
+
+        if (userInputText != null) userInputText.text = "";
+
+        StartCoroutine(GoodbyeRoutine(goodbyeText, sceneName));
+    }
+
+    IEnumerator GoodbyeRoutine(string text, string sceneName)
+    {
+        isProcessing = true;
+
+        if (audioSource != null && audioSource.isPlaying)
+            audioSource.Stop();
+
+        // 1) Minta skor speaking dari Gemini berdasarkan transkrip user.
+        string scoreLine = "Calculating your score...";
+        ShowScore(scoreLine);
+        yield return RequestSpeakingScore(result => scoreLine = result);
+        ShowScore(scoreLine);
+
+        // 2) NPC ucapkan salam perpisahan via TTS.
+        isProcessing = false;
+        isSpeaking = true;
+
+        if (npcResponseText != null)
+            npcResponseText.text = "Alex: " + text;
+
+        yield return GeminiTTS(text);
+
+        if (audioSource != null && audioSource.isPlaying)
+        {
+            SetTalking(true);
+            while (audioSource.isPlaying)
+                yield return null;
+        }
+
+        SetTalking(false);
+        isSpeaking = false;
+
+        // 3) Tahan panel skor agar sempat dibaca, lalu kembali ke menu.
+        yield return new WaitForSeconds(scoreDisplaySeconds);
+
+        SceneManager.LoadScene(sceneName);
+    }
+
+    void ShowScore(string content)
+    {
+        if (scorePanel != null) scorePanel.SetActive(true);
+        if (scoreText != null) scoreText.text = content;
+        else if (npcResponseText != null) npcResponseText.text = content;
+    }
+
+    IEnumerator RequestSpeakingScore(System.Action<string> onDone)
+    {
+        if (userUtterances.Count == 0)
+        {
+            onDone("No speech was recorded this session.");
+            yield break;
+        }
+
+        System.Text.StringBuilder transcript = new System.Text.StringBuilder();
+        foreach (string u in userUtterances)
+            transcript.Append("- ").Append(u).Append("\\n");
+
+        string scoringPrompt =
+            "You are an English speaking coach for an Indonesian grade-7 student. " +
+            "Below are the English sentences the student spoke during a conversation " +
+            "(these are speech-to-text transcripts, so judge grammar, vocabulary, and " +
+            "sentence correctness, NOT audio). Give an overall speaking score from 0 to 100. " +
+            "Respond in EXACTLY this format and nothing else: " +
+            "SCORE: <number> | <one short encouraging feedback sentence>. " +
+            "Sentences:\\n" + transcript.ToString();
+
+        string body =
+            "{\"contents\":[{\"role\":\"user\",\"parts\":[{\"text\":\"" +
+            EscapeJSON(scoringPrompt) + "\"}]}]," +
+            "\"generationConfig\":{\"maxOutputTokens\":120,\"temperature\":0.3}}";
+
+        string raw = "";
+        UnityWebRequest req = new UnityWebRequest(geminiURL + "?key=" + apiKey, "POST");
+        req.uploadHandler = new UploadHandlerRaw(System.Text.Encoding.UTF8.GetBytes(body));
+        req.downloadHandler = new DownloadHandlerBuffer();
+        req.SetRequestHeader("Content-Type", "application/json");
+        req.timeout = 15;
+
+        yield return req.SendWebRequest();
+
+        if (req.result == UnityWebRequest.Result.Success)
+            raw = ParseGeminiResponse(req.downloadHandler.text);
+        else
+            Debug.LogWarning("Score request error " + req.responseCode + ": " + req.downloadHandler.text);
+
+        onDone(FormatScore(raw));
+    }
+
+    string FormatScore(string raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw))
+            return "Speaking Score: -\nGreat effort! Keep practicing.";
+
+        // Format yang diminta: "SCORE: <num> | <feedback>"
+        string score = "";
+        string feedback = raw.Trim();
+
+        int sIdx = raw.IndexOf("SCORE:", System.StringComparison.OrdinalIgnoreCase);
+        if (sIdx >= 0)
+        {
+            string after = raw.Substring(sIdx + 6);
+            System.Text.StringBuilder num = new System.Text.StringBuilder();
+            foreach (char c in after)
+            {
+                if (char.IsDigit(c)) num.Append(c);
+                else if (num.Length > 0) break;
+            }
+            score = num.ToString();
+
+            int bar = after.IndexOf('|');
+            feedback = bar >= 0 ? after.Substring(bar + 1).Trim() : after.Trim();
+        }
+
+        string scoreLabel = string.IsNullOrEmpty(score) ? "-" : score + " / 100";
+        return "Speaking Score: " + scoreLabel + "\n" + feedback;
+    }
+
     public void ProcessUserInput(string userText)
     {
         if (isProcessing) return;
+
+        if (!string.IsNullOrWhiteSpace(userText))
+            userUtterances.Add(userText.Trim());
 
         if (userInputText != null)
             userInputText.text = "You: " + userText;

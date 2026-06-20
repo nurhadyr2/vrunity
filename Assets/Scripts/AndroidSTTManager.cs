@@ -1,6 +1,8 @@
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Android;
+using UnityEngine.SceneManagement;
 #if UNITY_STANDALONE_WIN || UNITY_EDITOR_WIN
 using UnityEngine.Windows.Speech;
 #endif
@@ -20,7 +22,20 @@ public class AndroidSTTManager : MonoBehaviour
     [Header("Referensi")]
     public SpeakingPracticeManager practiceManager;
 
+    [Header("Akhiri Sesi dengan Suara")]
+    [Tooltip("Scene menu utama yang dituju saat sesi diakhiri.")]
+    public string mainMenuScene = "MainMenu";
+    [Tooltip("Kalimat perpisahan yang diucapkan NPC sebelum kembali ke menu.")]
+    public string goodbyeMessage = "Goodbye! See you next time. Keep practicing!";
+    [Tooltip("Frasa yang akan mengakhiri sesi. Pencocokan per-kata (tidak case sensitive).")]
+    public string[] endPhrases =
+    {
+        "lets end", "let's end", "let us end",
+        "end session", "end the session", "i want to end"
+    };
+
     private NPCManager npcManager;
+    private bool sessionEnding = false;
     private bool isListening = false;
     private float nextListenTime = 0f;
 
@@ -163,6 +178,12 @@ public class AndroidSTTManager : MonoBehaviour
 
     void RouteResult(string text)
     {
+        if (!sessionEnding && IsEndPhrase(text))
+        {
+            EndSession();
+            return;
+        }
+
         if (mode == STTMode.SpeakingPractice && practiceManager != null)
             practiceManager.CheckSpeech(text);
         else if (mode == STTMode.FreeConversation && npcManager != null)
@@ -176,6 +197,63 @@ public class AndroidSTTManager : MonoBehaviour
     public void TestInput(string fakeInput)
     {
         RouteResult(fakeInput);
+    }
+
+    bool IsEndPhrase(string text)
+    {
+        string n = " " + NormalizeText(text) + " ";
+        if (string.IsNullOrWhiteSpace(n)) return false;
+
+        foreach (string phrase in endPhrases)
+        {
+            string p = NormalizeText(phrase);
+            if (string.IsNullOrEmpty(p)) continue;
+            if (n.Contains(" " + p + " ")) return true; // cocok per-kata
+        }
+        return false;
+    }
+
+    string NormalizeText(string s)
+    {
+        if (string.IsNullOrEmpty(s)) return "";
+        s = s.ToLowerInvariant().Trim();
+        System.Text.StringBuilder sb = new System.Text.StringBuilder();
+        foreach (char c in s)
+        {
+            if (char.IsLetterOrDigit(c)) sb.Append(c);
+            else if (char.IsWhiteSpace(c)) sb.Append(' ');
+        }
+        return string.Join(" ", sb.ToString().Split(
+            new[] { ' ' }, System.StringSplitOptions.RemoveEmptyEntries));
+    }
+
+    void EndSession()
+    {
+        if (sessionEnding) return;
+        sessionEnding = true;
+
+        // Hentikan mendengar agar mic tidak menyala lagi selama transisi.
+        autoListen = false;
+        StopListening();
+
+        if (npcManager != null)
+        {
+            // NPC ucapkan salam perpisahan (TTS), lalu pindah ke menu.
+            npcManager.SpeakGoodbyeAndEnd(goodbyeMessage, mainMenuScene);
+        }
+        else
+        {
+            // Mode practice tanpa NPC: tampilkan pesan singkat lalu pindah.
+            if (practiceManager != null && practiceManager.feedbackText != null)
+                practiceManager.feedbackText.text = goodbyeMessage;
+            StartCoroutine(LoadMenuAfter(1.5f));
+        }
+    }
+
+    IEnumerator LoadMenuAfter(float seconds)
+    {
+        yield return new WaitForSeconds(seconds);
+        SceneManager.LoadScene(mainMenuScene);
     }
 
     void Update()
@@ -210,6 +288,7 @@ public class AndroidSTTManager : MonoBehaviour
 #if UNITY_EDITOR
         if (Input.GetKeyDown(KeyCode.T)) TestInput("Hello, what is your name?");
         if (Input.GetKeyDown(KeyCode.Y)) TestInput("My hobby is reading books.");
+        if (Input.GetKeyDown(KeyCode.E)) TestInput("Okay, lets end.");
 #endif
     }
 
