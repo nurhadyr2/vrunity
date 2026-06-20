@@ -20,7 +20,7 @@ public class NPCManager : MonoBehaviour
     [Tooltip("Nama parameter bool di Animator Controller.")]
     public string talkingParam = "IsTalking";
 
-    private const string ttsModel = "gemini-2.5-flash-preview-tts";
+    private const string ttsModel = "gemini-2.5-flash-tts";
 
     [Header("UI - World Space Canvas")]
     public TextMeshProUGUI npcResponseText;
@@ -38,7 +38,7 @@ public class NPCManager : MonoBehaviour
     [TextArea(3, 5)]
     public string systemPrompt = "You are Elizabeth Warren, a friendly English teacher NPC in a VR learning app for Indonesian SMP grade 7 students. Based on 'English for Nusantara' textbook. Topics: greetings, self-introduction, hobbies, food, home, school. Always respond in English. Keep responses SHORT (1-2 sentences max). Be friendly and encouraging. Gently correct grammar mistakes.";
 
-    private string geminiURL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent";
+    private string geminiURL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent";
     private string TtsURL => "https://generativelanguage.googleapis.com/v1beta/models/" + ttsModel + ":generateContent";
 
     private List<Dictionary<string, string>> conversationHistory = new List<Dictionary<string, string>>();
@@ -96,13 +96,11 @@ public class NPCManager : MonoBehaviour
         isProcessing = false;
         isSpeaking = true;
 
-        // Kalau skor & teks NPC berbagi UI yang sama, gabungkan agar skor
-        // tidak langsung ketimpa oleh salam perpisahan.
         bool scoreSharesNpcText = scoreText == null || scoreText == npcResponseText;
         if (scoreSharesNpcText)
-            ShowScore(scoreLine + "\n\nAlex: " + text);
+            ShowScore(scoreLine + "\n\nElizabeth Warren: " + text);
         else if (npcResponseText != null)
-            npcResponseText.text = "Alex: " + text;
+            npcResponseText.text = "Elizabeth Warren: " + text;
 
         yield return GeminiTTS(text);
 
@@ -200,8 +198,6 @@ public class NPCManager : MonoBehaviour
         return "Speaking Score: " + scoreLabel + "\n" + feedback;
     }
 
-    // Catat ucapan user untuk skoring akhir sesi tanpa memanggil NPC.
-    // Dipakai mode Speaking Practice yang tidak lewat ProcessUserInput.
     public void RecordUtterance(string userText)
     {
         if (!string.IsNullOrWhiteSpace(userText))
@@ -219,7 +215,7 @@ public class NPCManager : MonoBehaviour
             userInputText.text = "You: " + userText;
 
         if (npcResponseText != null)
-            npcResponseText.text = "Alex: ...";
+            npcResponseText.text = "Elizabeth Warren: ...";
 
         StartCoroutine(SendToGemini(userText));
     }
@@ -260,7 +256,7 @@ public class NPCManager : MonoBehaviour
             if (req.responseCode == 429 && attempt < maxAttempts)
             {
                 if (npcResponseText != null)
-                    npcResponseText.text = "Alex: ...";
+                    npcResponseText.text = "Elizabeth Warren: ...";
                 yield return new WaitForSeconds(attempt * 5f);
                 continue;
             }
@@ -358,7 +354,7 @@ public class NPCManager : MonoBehaviour
     void ShowResponse(string reply)
     {
         if (npcResponseText != null)
-            npcResponseText.text = "Alex: " + reply;
+            npcResponseText.text = "Elizabeth Warren: " + reply;
 
         SpeakTTS(reply);
     }
@@ -478,7 +474,7 @@ public class NPCManager : MonoBehaviour
             short s = (short)(pcm[i * 2] | (pcm[i * 2 + 1] << 8));
             samples[i] = s / 32768f;
         }
-        AudioClip clip = AudioClip.Create("AlexTTS", sampleCount, 1, sampleRate, false);
+        AudioClip clip = AudioClip.Create("Elizabeth WarrenTTS", sampleCount, 1, sampleRate, false);
         clip.SetData(samples, 0);
         return clip;
     }

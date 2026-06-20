@@ -272,8 +272,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 125
-  m_fontSizeBase: 125
+  m_fontSize: 90
+  m_fontSizeBase: 90
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -308,7 +308,7 @@ MonoBehaviour:
   m_VertexBufferAutoSizeReduction: 0
   m_useMaxVisibleDescender: 1
   m_pageToDisplay: 1
-  m_margin: {x: -121.49298, y: -29.929962, z: -4.3784194, w: 32.540962}
+  m_margin: {x: -178.72687, y: -53.974243, z: -173.22107, w: -90.79139}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
   m_hasFontAssetChanged: 0
@@ -2747,7 +2747,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c3a2babb37245c444a0938fccfde76b4, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  apiKey:
+  apiKey: 
   voiceName: Kore
   audioSource: {fileID: 0}
   npcAnimator: {fileID: 1988724561}
