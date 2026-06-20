@@ -75,7 +75,7 @@ public class AndroidSTTManager : MonoBehaviour
         };
         dictation.DictationHypothesis += (text) =>
         {
-            EnqueuePartial(text); // real-time saat masih ngomong
+            EnqueuePartial(text); 
         };
         dictation.DictationError += (error, hresult) =>
         {
@@ -185,11 +185,18 @@ public class AndroidSTTManager : MonoBehaviour
         }
 
         if (mode == STTMode.SpeakingPractice && practiceManager != null)
+        {
+            // Tetap catat ucapan agar bisa dinilai saat sesi berakhir.
+            if (npcManager != null) npcManager.RecordUtterance(text);
             practiceManager.CheckSpeech(text);
+        }
         else if (mode == STTMode.FreeConversation && npcManager != null)
             npcManager.ProcessUserInput(text);
         else if (practiceManager != null)
+        {
+            if (npcManager != null) npcManager.RecordUtterance(text);
             practiceManager.CheckSpeech(text);
+        }
         else if (npcManager != null)
             npcManager.ProcessUserInput(text);
     }
@@ -208,7 +215,7 @@ public class AndroidSTTManager : MonoBehaviour
         {
             string p = NormalizeText(phrase);
             if (string.IsNullOrEmpty(p)) continue;
-            if (n.Contains(" " + p + " ")) return true; // cocok per-kata
+            if (n.Contains(" " + p + " ")) return true; 
         }
         return false;
     }
@@ -232,18 +239,15 @@ public class AndroidSTTManager : MonoBehaviour
         if (sessionEnding) return;
         sessionEnding = true;
 
-        // Hentikan mendengar agar mic tidak menyala lagi selama transisi.
         autoListen = false;
         StopListening();
 
         if (npcManager != null)
         {
-            // NPC ucapkan salam perpisahan (TTS), lalu pindah ke menu.
             npcManager.SpeakGoodbyeAndEnd(goodbyeMessage, mainMenuScene);
         }
         else
         {
-            // Mode practice tanpa NPC: tampilkan pesan singkat lalu pindah.
             if (practiceManager != null && practiceManager.feedbackText != null)
                 practiceManager.feedbackText.text = goodbyeMessage;
             StartCoroutine(LoadMenuAfter(1.5f));
@@ -260,7 +264,6 @@ public class AndroidSTTManager : MonoBehaviour
     {
         lock (lockObj)
         {
-            // Hasil sementara (real-time) → tampilkan saja, jangan diproses
             while (partialResults.Count > 0)
             {
                 string p = partialResults.Dequeue();

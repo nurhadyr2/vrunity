@@ -272,8 +272,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 72
-  m_fontSizeBase: 72
+  m_fontSize: 125
+  m_fontSizeBase: 125
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -2726,6 +2726,15 @@ MonoBehaviour:
   autoListen: 1
   rearmDelay: 0.3
   practiceManager: {fileID: 0}
+  mainMenuScene: MainMenu
+  goodbyeMessage: Goodbye! See you next time. Keep practicing!
+  endPhrases:
+  - lets end
+  - let's end
+  - let us end
+  - end session
+  - end the session
+  - i want to end
 --- !u!114 &1988724559
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2745,6 +2754,9 @@ MonoBehaviour:
   talkingParam: IsTalking
   npcResponseText: {fileID: 161956498}
   userInputText: {fileID: 0}
+  scorePanel: {fileID: 0}
+  scoreText: {fileID: 0}
+  scoreDisplaySeconds: 6
   systemPrompt: 'You are Elizabeth Warren, a friendly English teacher NPC in a VR
     learning app for Indonesian SMP grade 7 students. Based on ''English for Nusantara''
     textbook. Topics: greetings, self-introduction, hobbies, food, home, school.

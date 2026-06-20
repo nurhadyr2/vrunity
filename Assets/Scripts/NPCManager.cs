@@ -71,8 +71,6 @@ public class NPCManager : MonoBehaviour
             userInputText.text = "You: " + partial;
     }
 
-    // Dipanggil saat user minta mengakhiri sesi. NPC mengucapkan salam
-    // perpisahan via TTS, lalu pindah ke scene menu setelah audio selesai.
     public void SpeakGoodbyeAndEnd(string goodbyeText, string sceneName)
     {
         StopAllCoroutines();
@@ -90,17 +88,20 @@ public class NPCManager : MonoBehaviour
         if (audioSource != null && audioSource.isPlaying)
             audioSource.Stop();
 
-        // 1) Minta skor speaking dari Gemini berdasarkan transkrip user.
         string scoreLine = "Calculating your score...";
         ShowScore(scoreLine);
         yield return RequestSpeakingScore(result => scoreLine = result);
         ShowScore(scoreLine);
 
-        // 2) NPC ucapkan salam perpisahan via TTS.
         isProcessing = false;
         isSpeaking = true;
 
-        if (npcResponseText != null)
+        // Kalau skor & teks NPC berbagi UI yang sama, gabungkan agar skor
+        // tidak langsung ketimpa oleh salam perpisahan.
+        bool scoreSharesNpcText = scoreText == null || scoreText == npcResponseText;
+        if (scoreSharesNpcText)
+            ShowScore(scoreLine + "\n\nAlex: " + text);
+        else if (npcResponseText != null)
             npcResponseText.text = "Alex: " + text;
 
         yield return GeminiTTS(text);
@@ -115,7 +116,6 @@ public class NPCManager : MonoBehaviour
         SetTalking(false);
         isSpeaking = false;
 
-        // 3) Tahan panel skor agar sempat dibaca, lalu kembali ke menu.
         yield return new WaitForSeconds(scoreDisplaySeconds);
 
         SceneManager.LoadScene(sceneName);
@@ -168,6 +168,7 @@ public class NPCManager : MonoBehaviour
         else
             Debug.LogWarning("Score request error " + req.responseCode + ": " + req.downloadHandler.text);
 
+        Debug.Log("[Score] Utterances=" + userUtterances.Count + " | raw='" + raw + "'");
         onDone(FormatScore(raw));
     }
 
@@ -176,7 +177,6 @@ public class NPCManager : MonoBehaviour
         if (string.IsNullOrWhiteSpace(raw))
             return "Speaking Score: -\nGreat effort! Keep practicing.";
 
-        // Format yang diminta: "SCORE: <num> | <feedback>"
         string score = "";
         string feedback = raw.Trim();
 
@@ -198,6 +198,14 @@ public class NPCManager : MonoBehaviour
 
         string scoreLabel = string.IsNullOrEmpty(score) ? "-" : score + " / 100";
         return "Speaking Score: " + scoreLabel + "\n" + feedback;
+    }
+
+    // Catat ucapan user untuk skoring akhir sesi tanpa memanggil NPC.
+    // Dipakai mode Speaking Practice yang tidak lewat ProcessUserInput.
+    public void RecordUtterance(string userText)
+    {
+        if (!string.IsNullOrWhiteSpace(userText))
+            userUtterances.Add(userText.Trim());
     }
 
     public void ProcessUserInput(string userText)
@@ -368,7 +376,6 @@ public class NPCManager : MonoBehaviour
     {
         yield return GeminiTTS(text);
 
-        // Animasi bicara hanya saat audio benar-benar berbunyi.
         if (audioSource != null && audioSource.isPlaying)
         {
             SetTalking(true);
